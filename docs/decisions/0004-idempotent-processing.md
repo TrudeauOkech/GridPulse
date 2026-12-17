@@ -21,4 +21,4 @@ Events reach the server late, twice, or out of order:
 
 * Processing the same event any number of times gives the same result.
 * A late restore cannot clear a newer outage.
-* The raw event log grows forever. A retention job (for example, delete events older than 90 days) is needed before real production use.
+* The raw event log would grow forever, so `EventRetentionJob` deletes events received more than 30 days ago (`gridpulse.retention.events`). An event retried after it was pruned is processed again, which is harmless because the `last_power_event_at` check makes it a no-op. Keep the retention well above Kafka's topic retention and how long phones queue events offline.

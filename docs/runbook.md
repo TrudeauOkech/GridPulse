@@ -21,6 +21,8 @@ Metrics are at `/actuator/metrics/<name>`.
 | `DATABASE_USER` / `DATABASE_PASSWORD` | `gridpulse` / `gridpulse` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:29092` |
 
+Old rows in `device_events` are pruned every hour. Events received more than 30 days ago are deleted, 5000 rows per transaction. Change this with `GRIDPULSE_RETENTION_EVENTS` (for example `90d`) and `GRIDPULSE_RETENTION_BATCH_SIZE`. Keep it longer than Kafka's topic retention, so a replay only meets events that are still stored.
+
 Detection thresholds are under `gridpulse.detection` in `application.yml` and can be overridden with environment variables, for example `GRIDPULSE_DETECTION_CONFIRM_SCORE=4`.
 
 ## Common problems
@@ -44,6 +46,8 @@ update outages set ended_at = now(), affected_devices = 0, updated_at = now()
 ```
 
 **Too many false outages in one area.** Raise `confirm-score` or `min-affected-share`, or look at `device_events` for that cell to see whether one phone is flapping.
+
+**`device_events` keeps growing.** Check the logs for `Pruned … events`. If no pruning is logged, nothing is older than the retention yet. If the table is big after a long outage of the job, pruning catches up in batches on the next run.
 
 ## Replaying events
 
