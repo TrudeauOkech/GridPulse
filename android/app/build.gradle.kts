@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "io.gridpulse.android"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.gridpulse.android"
