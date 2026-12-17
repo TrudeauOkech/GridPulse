@@ -6,11 +6,17 @@ There is no release APK yet. A release build needs a signing key, a real server 
 
 ## 1. Get the APK
 
-There are two ways: download it from GitHub, or build it yourself.
+There are three ways. Most people should use option A.
 
-### Option A: download it from GitHub
+### Option A: download a release
 
-CI builds the APK on every push and keeps it for 30 days.
+Open the [Releases page](https://github.com/TrudeauOkech/GridPulse/releases) and download the `.apk` file from the newest Android release. No GitHub account is needed.
+
+Each release lists the commit it was built from and the file's SHA-256 checksum.
+
+### Option B: download the latest CI build
+
+Use this to try a change that isn't in a release yet. CI builds the APK on every push and keeps it for 30 days.
 
 1. Sign in to GitHub. Artifacts can only be downloaded by signed-in users.
 2. Open the [Actions tab](https://github.com/TrudeauOkech/GridPulse/actions/workflows/ci.yml?query=branch%3Amain) and click the latest green run on `main`.
@@ -23,7 +29,7 @@ With the GitHub CLI you can do the same in one command:
 gh run download --repo TrudeauOkech/GridPulse --name gridpulse-debug-apk
 ```
 
-### Option B: build it yourself
+### Option C: build it yourself
 
 You need:
 
