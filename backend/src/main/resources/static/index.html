@@ -77,6 +77,8 @@
     .pulse.SUSPECTED::after { border-color: var(--suspected); animation-duration: 2.6s; }
     @keyframes ring { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
     .leaflet-container { font: inherit; }
+    /* Darken the standard light tiles to match the page. Only the tiles, so outage colours stay true. */
+    .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6); }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #121820; color: var(--text); border: 1px solid var(--line); }
     @media (max-width: 720px) {
       .panel { top: auto; left: 8px; right: 8px; bottom: 24px; width: auto; height: 45%; }
@@ -126,9 +128,11 @@
   const map = L.map("map", { zoomControl: false, attributionControl: true })
     .setView(start, Number(params.get("zoom") || 12));
   L.control.zoom({ position: "topright" }).addTo(map);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    maxZoom: 19, subdomains: "abcd",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  // OpenStreetMap's own tiles need no key but are meant for light use. For a busy deployment, switch to a
+  // provider with an API key. CARTO's free dark tiles now return "API key required" images.
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, className: "dark-tiles",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
 
   const layers = new Map();      // outage id -> { rect, marker, status }
