@@ -22,3 +22,6 @@ captures/
 
 # Secrets
 .env
+
+# VS Code Java build output
+bin/
