@@ -20,7 +20,7 @@ Write commit messages that say what changed and why, in the imperative: `Ignore 
 * One change per pull request. Small pull requests get reviewed faster and better.
 * Fill in the template: what changed, why, how it was tested, and what to watch after release.
 * CI must be green before review: build, tests and the coverage gate.
-* At least one approving review from a code owner (see `.github/CODEOWNERS`) is required to merge.
+* At least one approving review from a code owner (see `.github/CODEOWNERS`) is required to merge. While the project has one maintainer, GitHub can't enforce this, because nobody can approve their own pull request. Until then, branch protection on `main` requires a pull request and green CI, and the maintainer reviews their own changes against the Definition of Done.
 * Changes to the API, the database schema or detection rules need a decision record or an update to an existing one.
 
 ## What reviewers look for

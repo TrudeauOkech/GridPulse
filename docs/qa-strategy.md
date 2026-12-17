@@ -11,7 +11,7 @@ Quality is built into each change, not checked at the end. This page says what e
 | Duplicate or out-of-order events corrupting state | A late restore clears a newer outage | Integration tests against real Kafka and Postgres |
 | API contract broken for old app versions | A field renamed in the request | Controller tests and the OpenAPI diff in review |
 | App killed in the background | Tecno battery saver stops the service overnight | Manual soak test on real devices |
-| Events lost while offline | Upload fails during the outage and is never retried | Manual power cut test, server-side duplicate and missing-heartbeat metrics |
+| Events lost while offline | Upload fails during the outage and is never retried | Manual power cut test, server-side duplicate metric. A metric for missing heartbeats is planned, not built. |
 | Map shows stale outages | Phones die and never send a restore | Sweeper integration test |
 | One client floods the API | A phone stuck in a loop, or fake device ids from one address | Unit tests on `IngestRateLimiter`, controller test for the 429 response |
 

@@ -21,7 +21,7 @@ A change is done when all of these are true. Not when the code is written.
 
 - [ ] Works offline or degrades clearly; nothing is lost when the network is gone
 - [ ] Tested on a real device from the [QA device list](qa-strategy.md#the-layers) if it touches background work, permissions or networking
-- [ ] New behaviour is behind a feature flag that defaults to off
+- [ ] New behaviour is behind a feature flag that defaults to off (once `/v1/config` exists; see the [release process](release-process.md))
 - [ ] Strings are in `strings.xml`, not hard-coded
 
 ## Significant design changes
