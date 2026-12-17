@@ -87,8 +87,18 @@
     /* Darken the standard light tiles to match the page. Only the tiles, so outage colours stay true. */
     .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6); }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #121820; color: var(--text); border: 1px solid var(--line); }
+    .list { min-height: 0; }
+    header { position: relative; }
+    .sheet-toggle, .headline { display: none; }
+    .sheet-toggle { position: absolute; top: 16px; right: 14px; background: rgba(255,255,255,0.06); color: var(--text);
+      border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .headline { margin-top: 8px; font-weight: 600; }
+    /* Phones: the panel is a bottom sheet. Collapsed, it shows one status line and leaves the map visible. */
     @media (max-width: 720px) {
-      .panel { top: auto; left: 8px; right: 8px; bottom: 24px; width: auto; height: 45%; }
+      .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 65%; border-radius: 16px 16px 0 0; }
+      header { padding: 14px 16px 12px; }
+      .sheet-toggle, .headline { display: block; }
+      .panel.collapsed > :not(header) { display: none; }
     }
   </style>
 </head>
@@ -105,6 +115,8 @@
       GridPulse
     </div>
     <div class="live"><span class="dot" id="live-dot"></span><span id="live-text">Connecting</span></div>
+    <div class="headline" id="headline"></div>
+    <button class="sheet-toggle" id="sheet-toggle" aria-expanded="true">Hide list</button>
   </header>
   <div class="stats">
     <div class="stat confirmed"><b id="n-confirmed">0</b><span>Confirmed</span></div>
@@ -238,6 +250,12 @@
     document.getElementById("n-confirmed").textContent = outages.filter(o => o.status === "CONFIRMED").length;
     document.getElementById("n-suspected").textContent = outages.filter(o => o.status === "SUSPECTED").length;
     document.getElementById("n-phones").textContent = outages.reduce((n, o) => n + o.affectedDevices, 0);
+    const confirmed = outages.filter(o => o.status === "CONFIRMED").length;
+    const possible = outages.length - confirmed;
+    document.getElementById("headline").textContent = outages.length === 0
+      ? "No outages right now"
+      : [confirmed && `${confirmed} confirmed`, possible && `${possible} possible`].filter(Boolean).join(", ") +
+        (outages.length === 1 ? " outage now" : " outages now");
   }
 
   function itemHtml(o) {
@@ -267,6 +285,7 @@
     list.querySelectorAll(".item").forEach(el => el.addEventListener("click", () => {
       const id = Number(el.dataset.id);
       const target = layers.get(id)?.rect || historyRects.get(id);
+      if (mobile.matches) setCollapsed(true);  // show the map, not the list
       map.flyTo([Number(el.dataset.lat), Number(el.dataset.lng)], 15, { duration: 0.8 });
       if (target) map.once("moveend", () => target.openPopup());
     }));
@@ -368,6 +387,20 @@
     confirmedOnly = e.target.checked;
     showHistory();
   });
+
+  const mobile = matchMedia("(max-width: 720px)");
+  const panel = document.querySelector(".panel");
+  const sheetToggle = document.getElementById("sheet-toggle");
+  function setCollapsed(collapsed) {
+    panel.classList.toggle("collapsed", collapsed);
+    sheetToggle.setAttribute("aria-expanded", String(!collapsed));
+    sheetToggle.textContent = collapsed ? "Show list" : "Hide list";
+  }
+  sheetToggle.addEventListener("click", () => setCollapsed(!panel.classList.contains("collapsed")));
+  if (mobile.matches) {
+    setCollapsed(true);
+    map.attributionControl.setPosition("topleft");  // the sheet covers the bottom of the map
+  }
 
   refresh();
   setInterval(refresh, POLL_MS);
