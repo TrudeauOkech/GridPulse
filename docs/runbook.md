@@ -10,6 +10,7 @@
 | Events processed | metric `gridpulse.events.processed` |
 | Duplicates dropped | metric `gridpulse.events.duplicates` |
 | Malformed messages skipped | metric `gridpulse.events.malformed` |
+| Requests rate limited | metric `gridpulse.events.rate_limited`, tag `scope` is `device` or `ip` |
 
 Metrics are at `/actuator/metrics/<name>`.
 
@@ -21,6 +22,15 @@ Metrics are at `/actuator/metrics/<name>`.
 | `DATABASE_USER` / `DATABASE_PASSWORD` | `gridpulse` / `gridpulse` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:29092` |
 
+`POST /v1/events` is rate limited per phone and per client IP. Over the limit it returns 429 with a `Retry-After` header and stores nothing, and the app keeps the event queued and retries.
+
+| Limit | Default | Setting |
+|---|---|---|
+| Per phone, in events | burst of 60, refills 10 a minute | `GRIDPULSE_RATE_LIMIT_DEVICE_CAPACITY`, `GRIDPULSE_RATE_LIMIT_DEVICE_REFILL_PER_MINUTE` |
+| Per client IP, in requests | burst of 300, refills 300 a minute | `GRIDPULSE_RATE_LIMIT_IP_CAPACITY`, `GRIDPULSE_RATE_LIMIT_IP_REFILL_PER_MINUTE` |
+
+Set `GRIDPULSE_RATE_LIMIT_ENABLED=false` to turn both off. The phone limit must be at least 50, the largest batch. Limits are kept in memory, so each backend instance enforces them separately. Behind a reverse proxy every request seems to come from the proxy's address: set `SERVER_FORWARD_HEADERS_STRATEGY=native` so the client IP is read from `X-Forwarded-For`, and only when the proxy is trusted to set it.
+
 Old rows in `device_events` are pruned every hour. Events received more than 30 days ago are deleted, 5000 rows per transaction. Change this with `GRIDPULSE_RETENTION_EVENTS` (for example `90d`) and `GRIDPULSE_RETENTION_BATCH_SIZE`. Keep it longer than Kafka's topic retention, so a replay only meets events that are still stored.
 
 Detection thresholds are under `gridpulse.detection` in `application.yml` and can be overridden with environment variables, for example `GRIDPULSE_DETECTION_CONFIRM_SCORE=4`.
@@ -28,6 +38,8 @@ Detection thresholds are under `gridpulse.detection` in `application.yml` and ca
 ## Common problems
 
 **Phones get 503 from `/v1/events`.** Kafka is down or slow to acknowledge. Phones keep events queued and retry, so no data is lost, but the map will lag. Check the broker, then watch `gridpulse.events.published` recover.
+
+**Phones get 429 from `/v1/events`.** Check `gridpulse.events.rate_limited` by `scope`. `device` means one phone is sending far more than a check-in every 15 minutes: look it up in `device_events`, it is probably flapping. `ip` during a real outage usually means many phones share one carrier address (CGNAT): raise `GRIDPULSE_RATE_LIMIT_IP_CAPACITY` and `..._REFILL_PER_MINUTE`. Nothing is lost either way, but reports arrive late, so outages show up late.
 
 **Map is behind but ingest is fine.** The detector is lagging. Check consumer lag:
 
