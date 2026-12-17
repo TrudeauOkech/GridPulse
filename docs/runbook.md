@@ -29,7 +29,12 @@ Metrics are at `/actuator/metrics/<name>`.
 | Per phone, in events | burst of 60, refills 10 a minute | `GRIDPULSE_RATE_LIMIT_DEVICE_CAPACITY`, `GRIDPULSE_RATE_LIMIT_DEVICE_REFILL_PER_MINUTE` |
 | Per client IP, in requests | burst of 300, refills 300 a minute | `GRIDPULSE_RATE_LIMIT_IP_CAPACITY`, `GRIDPULSE_RATE_LIMIT_IP_REFILL_PER_MINUTE` |
 
-Set `GRIDPULSE_RATE_LIMIT_ENABLED=false` to turn both off. The phone limit must be at least 50, the largest batch. Limits are kept in memory, so each backend instance enforces them separately. Behind a reverse proxy every request seems to come from the proxy's address: set `SERVER_FORWARD_HEADERS_STRATEGY=native` so the client IP is read from `X-Forwarded-For`, and only when the proxy is trusted to set it.
+* `GRIDPULSE_RATE_LIMIT_ENABLED=false` turns both limits off.
+* The phone limit must be at least 50, the largest batch.
+* Limits are kept in memory. Each backend instance has its own.
+* Behind a reverse proxy, every request comes from the proxy's address. Set `SERVER_FORWARD_HEADERS_STRATEGY=native` to read the client IP from `X-Forwarded-For`. Only do this if the proxy sets that header itself.
+
+See [decision 0005](decisions/0005-rate-limiting.md) for why the limits are set this way.
 
 Old rows in `device_events` are pruned every hour. Events received more than 30 days ago are deleted, 5000 rows per transaction. Change this with `GRIDPULSE_RETENTION_EVENTS` (for example `90d`) and `GRIDPULSE_RETENTION_BATCH_SIZE`. Keep it longer than Kafka's topic retention, so a replay only meets events that are still stored.
 

@@ -35,6 +35,6 @@ We don't collect names, phone numbers, IMEIs, exact locations or anything else t
 
 ## Known gaps
 
-* The event API is unauthenticated, so anyone can submit fake events. Before a public launch it needs per-install tokens (issued on first launch and bound to the device id). Rate limiting per device and per IP already caps how fast one client can send, and the detection rules limit the damage, since one device can only ever add one to an area's score. But a client that invents many device ids can still fake an outage in one area.
+* The event API has no authentication, so anyone can send fake events. Rate limits cap how fast one client can send, and one device adds at most one to an area's score. But a client that makes up many device ids can still fake an outage in one area. Before a public launch the API needs a token per install, issued on first launch and tied to the device id.
 * Rate limits are kept in memory, so with several backend instances each enforces its own limits.
 * The raw event log is pruned after 30 days (see the [runbook](docs/runbook.md)). Outages are kept indefinitely.
