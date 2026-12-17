@@ -146,7 +146,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-  const POLL_MS = 3000;
+  const POLL_MS = 10000;  // the server answers 304 when nothing changed, so a poll is cheap
   const params = new URLSearchParams(location.search);
   const start = (params.get("center") || "-1.2864,36.8172").split(",").map(Number);
   const map = L.map("map", { zoomControl: false, attributionControl: true })
@@ -330,7 +330,7 @@
 
   async function refresh() {
     try {
-      const res = await fetch("/v1/outages", { cache: "no-store" });
+      const res = await fetch("/v1/outages", { cache: "no-cache" });
       if (!res.ok) throw new Error(res.status);
       current = await res.json();
       draw(current);
@@ -349,7 +349,7 @@
     historyLoadedAt = Date.now();
     const requested = hours;
     try {
-      const res = await fetch(`/v1/outages/history?hours=${requested}`, { cache: "no-store" });
+      const res = await fetch(`/v1/outages/history?hours=${requested}`, { cache: "no-cache" });
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
       // Ignore a slow answer for a range or tab the user has already left.
@@ -402,8 +402,19 @@
     map.attributionControl.setPosition("topleft");  // the sheet covers the bottom of the map
   }
 
-  refresh();
-  setInterval(refresh, POLL_MS);
+  // Poll only while the page is visible. A hidden tab uses no data; it catches up as soon as it is shown.
+  let timer = null;
+  function startPolling() {
+    if (timer) return;
+    refresh();
+    timer = setInterval(refresh, POLL_MS);
+  }
+  function stopPolling() {
+    clearInterval(timer);
+    timer = null;
+  }
+  document.addEventListener("visibilitychange", () => document.hidden ? stopPolling() : startPolling());
+  startPolling();
 </script>
 </body>
 </html>

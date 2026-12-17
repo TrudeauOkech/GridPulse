@@ -173,6 +173,17 @@ class GridPulseIntegrationTest {
                 .update();
     }
 
+    @Test
+    void unchangedOutageListIsAnsweredWith304() throws Exception {
+        String etag = mvc.perform(get("/v1/outages"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("ETag");
+        assertThat(etag).isNotBlank();
+
+        mvc.perform(get("/v1/outages").header("If-None-Match", etag))
+                .andExpect(status().isNotModified());
+    }
+
     private void awaitStatus(String cell, OutageStatus expected) {
         await().atMost(Duration.ofSeconds(20)).until(() -> {
             Optional<OutageView> open = outages.findOpen(cell);
