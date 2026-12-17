@@ -88,6 +88,8 @@ object EventReporter {
                         if (type != TYPE_HEARTBEAT) prefs.log("${time(System.currentTimeMillis())}  Sent ${label(type)}")
                         Result.success()
                     }
+                    // Rate limited: the event is fine, the server just wants it later. Keep it queued.
+                    status == 429 -> Result.retry()
                     status in 400..499 -> {
                         prefs.log("${time(System.currentTimeMillis())}  Server rejected ${label(type)} ($status)")
                         Result.failure()
