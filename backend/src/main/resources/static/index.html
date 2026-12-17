@@ -64,13 +64,20 @@
     .badge.ended { color: var(--muted); }
     .empty { color: var(--muted); text-align: center; padding: 36px 12px; }
     .empty strong { display: block; color: var(--text); font-weight: 600; margin-bottom: 4px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 18px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .key { width: 14px; height: 10px; border: 1.5px solid; border-radius: 2px; }
+    .key.confirmed { border-color: var(--confirmed); background: rgba(255,90,78,.28); }
+    .key.suspected { border-color: var(--suspected); border-style: dashed; background: rgba(246,178,60,.2); }
+    .key.past { border-color: #9aa7b5; border-style: dotted; }
     footer { padding: 10px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
     footer a { color: var(--muted); }
     .toast { position: absolute; top: 20px; left: 50%; transform: translate(-50%, -20px); opacity: 0; visibility: hidden; z-index: 1100;
       background: #1a0f10; border: 1px solid var(--confirmed); color: var(--text); padding: 10px 16px; border-radius: 10px;
       transition: transform .35s ease, opacity .35s ease, visibility .35s; font-weight: 550; pointer-events: none; }
     .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
-    .pulse { width: 18px; height: 18px; border-radius: 50%; background: var(--confirmed); position: relative; }
+    .pulse { width: 18px; height: 18px; border-radius: 50%; background: var(--confirmed); position: relative;
+      display: flex; align-items: center; justify-content: center; color: #0b0f14; font: 700 12px/1 ui-sans-serif, sans-serif; }
     .pulse::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--confirmed);
       animation: ring 1.8s ease-out infinite; }
     .pulse.SUSPECTED { background: var(--suspected); }
@@ -116,6 +123,11 @@
   </div>
   <div class="summary" id="summary"></div>
   <div class="list" id="list"></div>
+  <div class="legend">
+    <span><i class="key confirmed"></i>! Confirmed</span>
+    <span><i class="key suspected"></i>? Possible</span>
+    <span><i class="key past"></i>Past (History)</span>
+  </div>
   <footer>Detected from phones that stopped charging at the same time. Areas are about 1 km wide.
     <a href="/docs">API</a></footer>
 </aside>
@@ -177,25 +189,31 @@
     toast.t = setTimeout(() => el.classList.remove("show"), 4000);
   }
 
+  // Status is shown by symbol and line style as well as colour, for colour-blind users.
+  const SYMBOL = { CONFIRMED: "!", SUSPECTED: "?" };
+  const pulseHtml = status => `<div class="pulse ${status}" aria-hidden="true">${SYMBOL[status]}</div>`;
+  const rectStyle = status => status === "CONFIRMED"
+    ? { color: "#ff5a4e", fillColor: "#ff5a4e", weight: 2, dashArray: null, fillOpacity: 0.28 }
+    : { color: "#f6b23c", fillColor: "#f6b23c", weight: 2, dashArray: "6 4", fillOpacity: 0.2 };
+
   function draw(outages) {
     const keep = new Set();
     for (const o of outages) {
       keep.add(o.id);
-      const color = o.status === "CONFIRMED" ? "#ff5a4e" : "#f6b23c";
       const bounds = [[o.area.south, o.area.west], [o.area.north, o.area.east]];
       const popup = `<b>${o.status === "CONFIRMED" ? "Outage confirmed" : "Possible outage"}</b><br>` +
         `${o.affectedDevices} of ${o.activeDevices} phones without power<br>since ${clock(toDate(o.startedAt))}`;
       let layer = layers.get(o.id);
       if (!layer) {
-        const rect = L.rectangle(bounds, { color, weight: 1.5, fillColor: color, fillOpacity: 0.28 }).addTo(map);
+        const rect = L.rectangle(bounds, rectStyle(o.status)).addTo(map);
         const marker = L.marker([o.area.latitude, o.area.longitude], {
-          icon: L.divIcon({ className: "", html: `<div class="pulse ${o.status}"></div>`, iconSize: [18, 18] })
+          icon: L.divIcon({ className: "", html: pulseHtml(o.status), iconSize: [18, 18] })
         }).addTo(map);
         layer = { rect, marker, status: o.status };
         layers.set(o.id, layer);
       } else if (layer.status !== o.status) {
-        layer.rect.setStyle({ color, fillColor: color });
-        layer.marker.setIcon(L.divIcon({ className: "", html: `<div class="pulse ${o.status}"></div>`, iconSize: [18, 18] }));
+        layer.rect.setStyle(rectStyle(o.status));
+        layer.marker.setIcon(L.divIcon({ className: "", html: pulseHtml(o.status), iconSize: [18, 18] }));
         layer.status = o.status;
       }
       layer.rect.bindPopup(popup);
@@ -228,7 +246,7 @@
     const meta = ended
       ? `${when(started)} to ${when(toDate(o.endedAt))}, lasted ${duration(started, toDate(o.endedAt))}. Peak ${o.peakAffected} phones`
       : `Since ${when(started)} (${ago(started)}). ${o.affectedDevices} of ${o.activeDevices} phones out`;
-    const label = ended ? (o.confirmedAt ? "Restored" : "Cleared") : (o.status === "CONFIRMED" ? "Confirmed" : "Suspected");
+    const label = ended ? (o.confirmedAt ? "Restored" : "Cleared") : (o.status === "CONFIRMED" ? "! Confirmed" : "? Suspected");
     return `<div class="item ${ended ? "ended" : o.status}" data-id="${o.id}" data-lat="${o.area.latitude}" data-lng="${o.area.longitude}">
       <span class="bar"></span>
       <div><h3>Area ${o.cell}</h3><p>${place(o)}</p><p>${meta}</p></div>
@@ -265,7 +283,7 @@
       if (o.endedAt == null) continue;  // still open: already drawn by draw()
       const started = toDate(o.startedAt), ended = toDate(o.endedAt);
       const rect = L.rectangle([[o.area.south, o.area.west], [o.area.north, o.area.east]], {
-        color: "#9aa7b5", weight: 1, dashArray: "4 3", fillColor: "#9aa7b5", fillOpacity: 0.12
+        color: "#9aa7b5", weight: 1.5, dashArray: "1 4", fillColor: "#9aa7b5", fillOpacity: 0.12
       }).bindPopup(`<b>${o.confirmedAt ? "Power cut, now restored" : "Possible outage, cleared"}</b><br>` +
         `${when(started)} to ${when(ended)} (${duration(started, ended)})<br>` +
         `Peak ${o.peakAffected} phones without power`);
