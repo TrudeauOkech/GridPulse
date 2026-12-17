@@ -89,7 +89,15 @@ The integration tests use Testcontainers, so Docker must be running. CI runs bot
 * [0003 Wi-Fi loss as the second signal](docs/decisions/0003-wifi-loss-as-second-signal.md)
 * [0004 Idempotent, order-tolerant event processing](docs/decisions/0004-idempotent-processing.md)
 
-Operations notes are in the [runbook](docs/runbook.md).
+## How we work
+
+* [Contributing](CONTRIBUTING.md): branching, pull requests and what reviewers look for
+* [Definition of Done](docs/definition-of-done.md)
+* [Android release process](docs/release-process.md): tracks, staged rollout, halt criteria, rollback and feature flags
+* [QA strategy](docs/qa-strategy.md): what each layer of testing is for, and the device matrix
+* [Mobile API guidelines](docs/mobile-api-guidelines.md): offline-first, idempotent, low-bandwidth
+* [Runbook](docs/runbook.md) for operations
+* [Security](SECURITY.md): secrets, data we hold and OWASP Top 10 notes
 
 ## Known limits
 
