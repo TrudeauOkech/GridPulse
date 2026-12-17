@@ -6,12 +6,12 @@ The GridPulse API is used by phones on mobile data, often on cheap plans and wea
 
 * **Every write is idempotent.** The phone generates the id (`eventId`) when the event happens, not when it sends it. Retrying the same request any number of times has the same effect as sending it once. The server stores ids and ignores repeats ([decision 0004](decisions/0004-idempotent-processing.md)).
 * **Queue on the phone, send when possible.** The app never needs a network connection at the moment something happens. Events go into WorkManager with a network constraint and are sent when any connection is available.
-* **Tell the phone whether to retry.** `202` means stored, delete it. `400` means the request is wrong and retrying won't help, so drop it and log it. `503` means try again later. The app retries with exponential backoff starting at 15 seconds.
+* **Tell the phone whether to retry.** `202` means stored, delete it. `400` means the request is wrong and retrying won't help, so drop it and log it. `429` (rate limited) and `503` mean try again later; `429` carries a `Retry-After` header. The app retries with exponential backoff starting at 15 seconds.
 * **Accept late and out-of-order data.** Events carry the time they happened (`occurredAt`). The server orders by that time, not by arrival time, and clamps timestamps from phones whose clocks run ahead.
 
 ## Keep payloads small
 
-* Batch: one request carries up to 50 events, so a phone that was offline for hours sends one or two requests, not hundreds.
+* Batch: the API accepts up to 50 events in one request, so a phone that was offline for hours could send one or two requests, not hundreds. The app doesn't do this yet: today it sends each event in its own request.
 * Send only what the server needs. An area code, not coordinates. No device model, no IMEI, no phone number.
 * JSON with short, flat objects. No nesting for its own sake.
 * Responses that the phone doesn't need (like the map data) are not part of the phone's API.

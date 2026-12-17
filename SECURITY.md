@@ -26,14 +26,15 @@ We don't collect names, phone numbers, IMEIs, exact locations or anything else t
 |---|---|
 | Injection | All SQL uses bound parameters through `JdbcClient`. No string-built queries with user input. |
 | Broken access control | There are no user accounts. The write API accepts only device events, and the read API exposes only aggregated outages. |
-| Insecure design | Every request is validated at the edge (Bean Validation) before anything is published to Kafka. Timestamps from the future are clamped. |
+| Insecure design | Every request is validated at the edge (Bean Validation) before anything is published to Kafka. Timestamps from the future are clamped. The event API is rate limited per device and per client IP. |
 | Security misconfiguration | Only `health`, `info` and `metrics` actuator endpoints are exposed. Release builds of the app refuse plain HTTP. |
 | Vulnerable components | Dependency versions are managed by the Spring Boot and Compose BOMs and kept current. |
 | Identification and authentication failures | Not applicable yet; see known gaps. |
 | Software and data integrity | Events are deduplicated by id and applied in time order, so replayed or late data cannot corrupt state. |
-| Logging and monitoring | Malformed messages, duplicates and processing counts are exposed as metrics. Logs never contain request bodies. |
+| Logging and monitoring | Malformed messages, duplicates, rate-limited requests and processing counts are exposed as metrics. Logs never contain request bodies. |
 
 ## Known gaps
 
-* The event API is unauthenticated, so anyone can submit fake events. Before a public launch it needs per-install tokens (issued on first launch and bound to the device id) and rate limiting per device and per IP. The detection rules already limit the damage, since one device can only ever add one to an area's score.
-* There is no retention job for the raw event log yet.
+* The event API is unauthenticated, so anyone can submit fake events. Before a public launch it needs per-install tokens (issued on first launch and bound to the device id). Rate limiting per device and per IP already caps how fast one client can send, and the detection rules limit the damage, since one device can only ever add one to an area's score. But a client that invents many device ids can still fake an outage in one area.
+* Rate limits are kept in memory, so with several backend instances each enforces its own limits.
+* The raw event log is pruned after 30 days (see the [runbook](docs/runbook.md)). Outages are kept indefinitely.

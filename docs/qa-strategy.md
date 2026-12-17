@@ -13,6 +13,7 @@ Quality is built into each change, not checked at the end. This page says what e
 | App killed in the background | Tecno battery saver stops the service overnight | Manual soak test on real devices |
 | Events lost while offline | Upload fails during the outage and is never retried | Manual power cut test, server-side duplicate and missing-heartbeat metrics |
 | Map shows stale outages | Phones die and never send a restore | Sweeper integration test |
+| One client floods the API | A phone stuck in a loop, or fake device ids from one address | Unit tests on `IngestRateLimiter`, controller test for the 429 response |
 
 ## The layers
 
