@@ -45,6 +45,14 @@ gridpulse:
     events: 30d
     batch-size: 5000
     interval-ms: 3600000
+  rate-limit:
+    enabled: true
+    device:
+      capacity: 60
+      refill-per-minute: 10
+    ip:
+      capacity: 300
+      refill-per-minute: 300
 
 management:
   endpoints:

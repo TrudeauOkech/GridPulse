@@ -6,14 +6,20 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.gridpulse.detection.Confidence;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(IngestController.class)
-@Import(IngestControllerTest.FixedClock.class)
+@Import({IngestControllerTest.FixedClock.class, IngestRateLimiter.class})
 class IngestControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-12-17T20:00:00Z");
@@ -111,11 +117,37 @@ class IngestControllerTest {
                 .andExpect(status().isServiceUnavailable());
     }
 
+    @Test
+    void returns429WithRetryAfterWhenAPhoneSendsTooMuch() throws Exception {
+        // The clock is fixed, so nothing refills: a phone gets 60 events, one full batch of 50 and then 10 more.
+        String fullBatch = batchOf("flooding-phone", 50);
+        mvc.perform(post("/v1/events").contentType(MediaType.APPLICATION_JSON).content(fullBatch))
+                .andExpect(status().isAccepted());
+
+        mvc.perform(post("/v1/events").contentType(MediaType.APPLICATION_JSON).content(fullBatch))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "240"))
+                .andExpect(jsonPath("$.scope").value("device"));
+    }
+
+    private static String batchOf(String deviceId, int count) {
+        return IntStream.range(0, count)
+                .mapToObj(i -> """
+                        {"eventId": "%s", "deviceId": "%s", "type": "HEARTBEAT", "cell": "kzf0tv",
+                         "occurredAt": "2026-12-17T19:59:30Z"}""".formatted(UUID.randomUUID(), deviceId))
+                .collect(Collectors.joining(",", "{\"events\": [", "]}"));
+    }
+
     @TestConfiguration
     static class FixedClock {
         @Bean
         Clock clock() {
             return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+
+        @Bean
+        MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
         }
     }
 }
