@@ -1,0 +1,8 @@
+# Every change needs a review from a code owner before it can merge.
+*                                   @TrudeauOkech
+
+# Detection rules and the API contract need an extra careful look.
+/backend/src/main/java/io/gridpulse/detection/   @TrudeauOkech
+/backend/src/main/java/io/gridpulse/ingest/      @TrudeauOkech
+/backend/src/main/resources/db/migration/        @TrudeauOkech
+/android/app/src/main/java/io/gridpulse/android/OutageDetector.kt   @TrudeauOkech
