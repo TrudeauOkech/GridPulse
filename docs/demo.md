@@ -21,7 +21,7 @@ About 3 minutes, one real phone, a laptop and a projector.
 
 4. **Neighbours (30 seconds).** Run `java tools/simulator/Simulator.java join <your area> 3`. Three more phones in your area lose power over a few seconds and the area turns red.
 
-5. **Power back (30 seconds).** Plug the phone back in and run `java tools/simulator/Simulator.java restore <your area>`. The area clears. Open **Last 24 hours** to show the history with duration and peak.
+5. **Power back (30 seconds).** Plug the phone back in and run `java tools/simulator/Simulator.java restore <your area>`. The area clears. Open **History** to show it as a grey area on the map, with its duration and peak. Switch to **7 days** to show areas that lose power often.
 
 6. **Under the hood (30 seconds).** Show the architecture diagram in the README: phone, Kafka keyed by area, idempotent consumers, Postgres. Mention privacy: only a 1 km area code leaves the phone.
 
