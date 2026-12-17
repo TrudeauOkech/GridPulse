@@ -89,7 +89,7 @@ API docs are at http://localhost:8080/docs.
 
 Open `android/` in Android Studio and run it on a phone or emulator. The emulator reaches your laptop at `http://10.0.2.2:8080`, which is the default. On a real phone, set the server address in the app to your laptop's address on the same network, or to a deployed server.
 
-To install the app without Android Studio, see [Get the Android app as an APK](docs/android-apk.md). You can download the APK from CI or build it with `./gradlew assembleDebug`.
+To install the app without Android Studio, download the APK from [Releases](https://github.com/TrudeauOkech/GridPulse/releases). See [Get the Android app as an APK](docs/android-apk.md) for the full steps.
 
 ## Demo
 
