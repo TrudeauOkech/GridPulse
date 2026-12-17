@@ -8,6 +8,8 @@ When the power goes out in Nairobi, everyone finds out the same way: the lights 
 |---|---|---|
 | Kotlin, Jetpack Compose, WorkManager | Java 21, Spring Boot 4, Kafka, PostgreSQL | Leaflet, served by the backend |
 
+![Live map of Nairobi with two confirmed outages and one possible outage](docs/screenshots/map-live.jpg)
+
 ## How it works
 
 ```mermaid
@@ -42,6 +44,24 @@ The phone has no Wi-Fi during an outage, so events are queued and sent over mobi
 The thresholds live in `application.yml` and the detection rules are a plain Java class with no framework code ([`OutageAssessor`](backend/src/main/java/io/gridpulse/detection/OutageAssessor.java)), so they are easy to read and test.
 
 **Privacy.** The app asks for coarse location only, once, while it is open. It converts that to a [geohash](https://en.wikipedia.org/wiki/Geohash) area about 1.2 km by 0.6 km and stores only that. Exact coordinates never leave the phone, no background location permission is needed, and the device id is a random UUID with no link to the phone number or account.
+
+## The map
+
+The map updates every 10 seconds. Each outage shows by colour, symbol and outline, so it can be read without colour:
+
+| Mark | Meaning |
+|---|---|
+| Red, "!", solid outline | Confirmed outage |
+| Amber, "?", dashed outline | Possible outage (not enough phones yet) |
+| Grey, dotted outline | Past outage, in the History tab |
+
+The History tab shows the last 6 hours, 24 hours or 7 days. An area that lost power many times looks darker. On a phone the panel is a sheet at the bottom of the screen that opens to show the list.
+
+| History, last 7 days | Phone | Phone, list open |
+|---|---|---|
+| <img src="docs/screenshots/map-history.jpg" alt="History tab with past outages as dotted grey areas" width="420"> | <img src="docs/screenshots/phone-collapsed.jpg" alt="Map on a phone with the panel collapsed" width="180"> | <img src="docs/screenshots/phone-list.jpg" alt="Map on a phone with the outage list open" width="180"> |
+
+The screenshots use simulated phones from `tools/simulator`.
 
 ## Run it locally
 
@@ -88,6 +108,7 @@ The integration tests use Testcontainers, so Docker must be running. CI runs bot
 * [0002 Kafka partitioned by area](docs/decisions/0002-kafka-partitioned-by-area.md)
 * [0003 Wi-Fi loss as the second signal](docs/decisions/0003-wifi-loss-as-second-signal.md)
 * [0004 Idempotent, order-tolerant event processing](docs/decisions/0004-idempotent-processing.md)
+* [0005 Rate limiting the event API](docs/decisions/0005-rate-limiting.md)
 
 ## How we work
 
