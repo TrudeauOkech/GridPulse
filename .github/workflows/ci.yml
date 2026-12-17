@@ -44,6 +44,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and debug build
         run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gridpulse-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
 
   simulator:
     runs-on: ubuntu-latest
