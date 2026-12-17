@@ -103,6 +103,23 @@ public class DeviceStateRepository {
                 .list();
     }
 
+    /**
+     * Deletes up to {@code limit} events received before {@code cutoff} and returns how many went. Deleting in
+     * small batches keeps each transaction short, so pruning never holds up event processing.
+     */
+    public int deleteEventsReceivedBefore(Instant cutoff, int limit) {
+        return jdbc.sql("""
+                        delete from device_events
+                         where event_id in (
+                               select event_id from device_events
+                                where received_at < :cutoff
+                                limit :limit)
+                        """)
+                .param("cutoff", ts(cutoff))
+                .param("limit", limit)
+                .update();
+    }
+
     /** Serialises work on one cell across consumers and the sweeper, for the rest of the transaction. */
     public void lockCell(String cell) {
         jdbc.sql("select pg_advisory_xact_lock(hashtext(:cell))")

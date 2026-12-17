@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.gridpulse.detection.EventRetentionJob;
 import io.gridpulse.detection.OutageStatus;
 import io.gridpulse.detection.OutageSweeper;
 import io.gridpulse.outage.OutageRepository;
@@ -56,6 +57,9 @@ class GridPulseIntegrationTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private EventRetentionJob retention;
 
     @Test
     void detectsAnOutageAndItsRecovery() throws Exception {
@@ -138,6 +142,35 @@ class GridPulseIntegrationTest {
         sweeper.sweep();
 
         assertThat(outages.findOpen(cell)).isEmpty();
+    }
+
+    @Test
+    void retentionPrunesOnlyOldEvents() {
+        String deviceId = "retention-phone";
+        for (int i = 0; i < 3; i++) {
+            insertEvent(deviceId, "40 days");
+        }
+        insertEvent(deviceId, "1 hour");
+
+        retention.prune();
+
+        Integer left = jdbc.sql("select count(*) from device_events where device_id = :deviceId")
+                .param("deviceId", deviceId)
+                .query(Integer.class)
+                .single();
+        assertThat(left).isEqualTo(1);
+    }
+
+    private void insertEvent(String deviceId, String age) {
+        jdbc.sql("""
+                        insert into device_events (event_id, device_id, type, cell, occurred_at, received_at)
+                        values (:id, :deviceId, 'HEARTBEAT', 'kzf0tz', now() - cast(:age as interval),
+                                now() - cast(:age as interval))
+                        """)
+                .param("id", UUID.randomUUID())
+                .param("deviceId", deviceId)
+                .param("age", age)
+                .update();
     }
 
     private void awaitStatus(String cell, OutageStatus expected) {
